@@ -1,0 +1,30 @@
+name: Deploy
+
+
+on:
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+  packages: read
+
+
+jobs:
+  staging:
+    # NEW: call the reusable workflow, like calling a function.
+    uses: ./.github/workflows/reusable-deploy.yml
+    with:
+      environment: staging
+    secrets:
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+
+
+  production:
+    # Production starts only after staging has worked, and then waits for approval.
+    needs: staging
+    uses: ./.github/workflows/reusable-deploy.yml
+    with:
+      environment: production
+    secrets:
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
