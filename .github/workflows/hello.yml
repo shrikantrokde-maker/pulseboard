@@ -1,0 +1,53 @@
+# NEW: "on" lists the events that start this workflow.
+on:
+  push:
+    branches: [main]
+  # NEW: workflow_dispatch adds a "Run workflow" button, and can ask for input.
+  workflow_dispatch:
+    inputs:
+      person:
+        description: Who should we greet?
+        default: World
+
+
+# NEW: what this run may do with your repo. Give it as little as possible.
+permissions:
+  contents: read
+
+
+jobs:
+  # "greet" is a name that you choose for the job.
+  greet:
+    # NEW: the runner. Every job gets a fresh machine, deleted afterwards.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        # Pass input through "env", not straight into "run". Otherwise someone
+        # could type a shell command as their name, and it would be executed.
+        env:
+          # NEW: ${{ }} is an expression. GitHub fills it in before the step runs.
+          PERSON: ${{ inputs.person || 'World' }}
+        run: echo "Hello, $PERSON!"
+
+
+      - name: Show what started this run
+        # GitHub sets the GITHUB_... variables on every runner.
+        run: |
+          echo "Event:  $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Commit: $GITHUB_SHA"
+          echo "Runner: ${{ runner.os }}"
+
+
+      - name: List files before checkout
+        run: ls -la
+
+
+      # NEW: "run" is a shell command, "uses" is a ready-made action.
+      # The runner does not have your code until this step downloads it.
+      - name: Get the code
+        uses: actions/checkout@v7
+
+
+      - name: List files after checkout
+        run: ls -la
