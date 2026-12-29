@@ -1,0 +1,65 @@
+name: Docker
+
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+
+# NEW: this run may also publish packages (images), and nothing else.
+permissions:
+  contents: read
+  packages: write
+
+
+jobs:
+  image:
+    name: Build ${{ matrix.service }}
+    # The matrix again: one job definition builds both images.
+    strategy:
+      matrix:
+        service: [backend, frontend]
+
+
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+
+      # Image names must be lowercase, but GitHub usernames may have capitals.
+      # NEW: writing to GITHUB_ENV passes a value on to the later steps.
+      - name: Work out the image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.service }}" >> "$GITHUB_ENV"
+
+
+      - uses: docker/setup-buildx-action@v4
+
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          # NEW: GitHub creates this token for every job, and it expires when the
+          # job ends. You do not have to create or store anything.
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          # Publish a plain image, which is easier to load into our cluster later.
+          provenance: false
+          # The commit SHA always means one exact version. "latest" keeps moving.
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          build-args: |
+            APP_VERSION=1.0.0
+            GIT_SHA=${{ github.sha }}
+          # Reuse the image layers of earlier builds.
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
