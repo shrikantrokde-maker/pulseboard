@@ -1,0 +1,41 @@
+name: Matrix
+# Only the button starts this one. Four jobs on every push would be a waste.
+on:
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    strategy:
+      # Let all jobs finish, even if one fails. The default is to cancel the rest.
+      fail-fast: false
+      # NEW: a matrix is a loop for jobs. 2 systems x 2 versions = 4 jobs.
+      # Quote the versions. Without quotes, YAML would read 3.10 as 3.1.
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.13", "3.14"]
+
+
+    # Each job fills in its own value here.
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+
+      - run: python -m pip install -r requirements-dev.txt
+      - run: pytest -m "not integration"
