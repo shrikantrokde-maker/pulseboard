@@ -1,0 +1,13 @@
+Reusable-deploy.yml
+# NEW: workflow_call means that another workflow can call this one,
+# like a function. "inputs" and "secrets" are its parameters.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: staging or production
+        type: string
+        required: true
+    secrets:
+      DB_PASSWORD:
+        required: true
